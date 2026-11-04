@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
-import { enviarTelegram, escaparMarkdown, telegramConfigurado } from "@/lib/telegram";
+import { BOT_TELEGRAM_LIGADO, enviarTelegram, escaparMarkdown, telegramConfigurado } from "@/lib/telegram";
 
 export const dynamic = "force-dynamic";
 
@@ -225,6 +225,11 @@ async function enviarLembretesPontuais(agora: Date, chatIdPadrao: string) {
 
 export async function GET(_req: NextRequest) {
   try {
+    if (!BOT_TELEGRAM_LIGADO) {
+      // Bot desligado de propósito: responde 200 pra Vercel não acusar falha.
+      return NextResponse.json({ status: "ok", motivo: "bot do Telegram desligado" });
+    }
+
     if (!telegramConfigurado()) {
       console.error("[Cron] TELEGRAM_BOT_TOKEN ausente — nenhum envio possível.");
       return NextResponse.json(

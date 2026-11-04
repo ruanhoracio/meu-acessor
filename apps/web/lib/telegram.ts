@@ -9,13 +9,22 @@
 
 const TELEGRAM_TOKEN = process.env.TELEGRAM_BOT_TOKEN || "";
 
+/**
+ * Chave geral do bot. Em `false` o app fica mudo e surdo no Telegram:
+ * o webhook não processa nada e o cron não envia resumo nem lembrete.
+ *
+ * Pra religar: volte para `true`, dê deploy e refaça o webhook —
+ *   curl "https://api.telegram.org/bot<TOKEN>/setWebhook?url=https://meu-acessor-web.vercel.app/api/telegram"
+ */
+export const BOT_TELEGRAM_LIGADO = false;
+
 export interface EnvioResultado {
   ok: boolean;
   erro?: string;
 }
 
 export function telegramConfigurado(): boolean {
-  return TELEGRAM_TOKEN.length > 0;
+  return BOT_TELEGRAM_LIGADO && TELEGRAM_TOKEN.length > 0;
 }
 
 export async function enviarTelegram(
@@ -23,6 +32,9 @@ export async function enviarTelegram(
   texto: string,
   opcoes: { markdown?: boolean } = {}
 ): Promise<EnvioResultado> {
+  if (!BOT_TELEGRAM_LIGADO) {
+    return { ok: false, erro: "bot do Telegram desligado" };
+  }
   if (!TELEGRAM_TOKEN) {
     const erro = "TELEGRAM_BOT_TOKEN ausente nas variáveis de ambiente";
     console.error("[Telegram]", erro);

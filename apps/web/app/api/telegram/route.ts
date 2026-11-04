@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db";
 import OpenAI from "openai";
 import { tentarClassificacaoInstantanea, formatarBRT } from "@/lib/classificador";
-import { enviarTelegram } from "@/lib/telegram";
+import { BOT_TELEGRAM_LIGADO, enviarTelegram } from "@/lib/telegram";
 
 const TELEGRAM_TOKEN = process.env.TELEGRAM_BOT_TOKEN || "";
 const ALLOWED_CHAT_ID = process.env.TELEGRAM_ALLOWED_CHAT_ID || "";
@@ -11,6 +11,11 @@ const GROQ_KEY = process.env.GROQ_API_KEY || "";
 const groq = GROQ_KEY ? new OpenAI({ apiKey: GROQ_KEY, baseURL: "https://api.groq.com/openai/v1" }) : null;
 
 export async function POST(req: NextRequest) {
+  // Bot desligado (lib/telegram.ts): não processa nada, nem responde no chat.
+  if (!BOT_TELEGRAM_LIGADO) {
+    return NextResponse.json({ status: "bot_desligado" });
+  }
+
   let body: any = null;
   try {
     body = await req.json();
