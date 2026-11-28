@@ -19,6 +19,7 @@ import {
   Camera,
   LogOut,
   KeyRound,
+  Film,
 } from "lucide-react";
 
 const NAV_ITEMS = [
@@ -27,6 +28,7 @@ const NAV_ITEMS = [
   { href: "/entregas", label: "Entregas", icon: ClipboardCheck },
   { href: "/tarefas", label: "Tarefas", icon: CheckSquare },
   { href: "/agenda", label: "Agenda", icon: Calendar },
+  { href: "/conteudos", label: "Conteúdos", icon: Film },
   { href: "/notas", label: "Notas", icon: FileText },
   { href: "/referencias", label: "Links", icon: Link2 },
   { href: "/inbox", label: "Inbox", icon: Inbox },

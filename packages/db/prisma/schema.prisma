@@ -409,3 +409,34 @@ model CofreItem {
   @@index([userId])
   @@map("cofre_itens")
 }
+
+/// Conteúdo do canal: da ideia até o post no ar.
+/// O que está agendado/publicado vem do Zernio (espelho só-leitura);
+/// o resto (ideia, roteiro, gravado, editado) é escrito aqui no app.
+model Conteudo {
+  id        String   @id @default(cuid())
+  titulo    String
+  roteiro   String?  @db.Text
+  /// ideia | roteiro | gravado | editado | agendado | postado
+  status    String   @default("ideia")
+  /// youtube, tiktok, instagram…
+  canais    String[] @default([])
+  /// Data planejada, de gravação ou de publicação — o que manda no calendário
+  data      DateTime?
+  link      String?
+  ordem     Int      @default(0)
+
+  /// Espelho do Zernio
+  zernioPostId String? @unique @map("zernio_post_id")
+  zernioStatus String? @map("zernio_status")
+  sincronizadoEm DateTime? @map("sincronizado_em")
+
+  criadoEm     DateTime @default(now()) @map("criado_em")
+  atualizadoEm DateTime @updatedAt @map("atualizado_em")
+
+  userId String? @map("user_id")
+
+  @@index([userId, data])
+  @@index([userId, status])
+  @@map("conteudos")
+}
