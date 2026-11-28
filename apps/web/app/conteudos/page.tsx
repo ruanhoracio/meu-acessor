@@ -4,13 +4,12 @@ import { useEffect, useMemo, useState } from "react";
 import {
   CalendarDays,
   Check,
-  ChevronLeft,
-  ChevronRight,
   ExternalLink,
   Film,
   LayoutGrid,
   Lightbulb,
   Loader2,
+  MoveRight,
   Plus,
   RefreshCw,
   Trash2,
@@ -85,6 +84,8 @@ export default function ConteudosPage() {
   const [sincronizando, setSincronizando] = useState(false);
   const [aviso, setAviso] = useState<{ tom: "ok" | "erro"; texto: string } | null>(null);
 
+  const [arrastando, setArrastando] = useState<string | null>(null);
+  const [colunaAlvo, setColunaAlvo] = useState<string | null>(null);
   const [editor, setEditor] = useState<typeof VAZIO | null>(null);
   const [salvando, setSalvando] = useState(false);
 
@@ -181,12 +182,24 @@ export default function ConteudosPage() {
     carregar();
   };
 
-  const moverEtapa = async (c: Conteudo, direcao: -1 | 1) => {
-    const i = ETAPAS.findIndex((e) => e.id === c.status);
-    const destino = ETAPAS[i + direcao];
-    if (!destino) return;
-    setConteudos((prev) => prev.map((x) => (x.id === c.id ? { ...x, status: destino.id } : x)));
-    await mudarEtapaConteudo(c.id, destino.id);
+  const definirEtapa = async (id: string, etapa: string) => {
+    const antes = conteudos.find((c) => c.id === id)?.status;
+    if (!antes || antes === etapa) return;
+    setConteudos((prev) => prev.map((x) => (x.id === id ? { ...x, status: etapa } : x)));
+    const r = await mudarEtapaConteudo(id, etapa);
+    if (!r.success) {
+      // Desfaz o otimismo se o servidor recusou.
+      setConteudos((prev) => prev.map((x) => (x.id === id ? { ...x, status: antes } : x)));
+      setAviso({ tom: "erro", texto: r.error || "Não consegui mudar a etapa." });
+    }
+  };
+
+  const soltarNaColuna = async (e: React.DragEvent, etapa: string) => {
+    e.preventDefault();
+    setColunaAlvo(null);
+    setArrastando(null);
+    const id = e.dataTransfer.getData("text/plain");
+    if (id) await definirEtapa(id, etapa);
   };
 
   const soltarNoDia = async (e: React.DragEvent, dia: Date) => {
@@ -208,10 +221,20 @@ export default function ConteudosPage() {
   // ── Cartão do quadro ──────────────────────────────────────────
   const Cartao = ({ c }: { c: Conteudo }) => {
     const i = ETAPAS.findIndex((e) => e.id === c.status);
+    const proxima = ETAPAS[i + 1];
     return (
       <div
+        draggable
+        onDragStart={(e) => {
+          e.dataTransfer.setData("text/plain", c.id);
+          e.dataTransfer.effectAllowed = "move";
+          setArrastando(c.id);
+        }}
+        onDragEnd={() => { setArrastando(null); setColunaAlvo(null); }}
         onClick={() => abrirEdicao(c.id)}
-        className="group rounded-xl border border-border bg-surface p-3 cursor-pointer hover:border-accent transition-colors"
+        className={`group rounded-xl border border-border bg-surface p-3 cursor-pointer hover:border-accent transition-colors ${
+          arrastando === c.id ? "opacity-40" : ""
+        }`}
       >
         <p className="text-sm font-medium text-primary leading-snug line-clamp-2">{c.titulo}</p>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-2 text-[11px] text-muted">
@@ -237,25 +260,29 @@ export default function ConteudosPage() {
             </a>
           )}
         </div>
-        <div className="hidden group-hover:flex items-center gap-1 mt-2">
-          <button
-            type="button"
-            disabled={i === 0}
-            onClick={(e) => { e.stopPropagation(); moverEtapa(c, -1); }}
-            className="p-1 rounded text-muted hover:text-primary hover:bg-card disabled:opacity-30 cursor-pointer"
-            title="Etapa anterior"
+        {/* Mudar de etapa sem abrir nada: um clique manda pra próxima,
+            o seletor pula pra qualquer uma. Também funciona no celular,
+            onde arrastar é ruim. */}
+        <div className="flex items-center gap-1.5 mt-2" onClick={(e) => e.stopPropagation()}>
+          {proxima && (
+            <button
+              type="button"
+              onClick={() => definirEtapa(c.id, proxima.id)}
+              className="flex items-center gap-1 px-2 py-1 rounded-lg border border-border text-[11px] text-muted hover:text-primary hover:border-accent cursor-pointer"
+              title={`Mandar para ${proxima.rotulo}`}
+            >
+              <MoveRight className="w-3 h-3" />
+              {proxima.rotulo}
+            </button>
+          )}
+          <select
+            value={c.status}
+            onChange={(e) => definirEtapa(c.id, e.target.value)}
+            className="text-[11px] rounded-lg border border-border bg-card text-muted px-1.5 py-1 cursor-pointer hover:border-accent"
+            title="Mudar de etapa"
           >
-            <ChevronLeft className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            disabled={i === ETAPAS.length - 1}
-            onClick={(e) => { e.stopPropagation(); moverEtapa(c, 1); }}
-            className="p-1 rounded text-muted hover:text-primary hover:bg-card disabled:opacity-30 cursor-pointer"
-            title="Próxima etapa"
-          >
-            <ChevronRight className="w-3.5 h-3.5" />
-          </button>
+            {ETAPAS.map((e) => <option key={e.id} value={e.id}>{e.rotulo}</option>)}
+          </select>
         </div>
       </div>
     );
@@ -361,12 +388,20 @@ export default function ConteudosPage() {
           )}
         </div>
       ) : (
-        <div className="card-solid rounded-2xl p-4 overflow-x-auto" style={{ background: "var(--bg-card)" }}>
-          <div className="flex gap-4 min-w-max">
+        <div className="card-solid rounded-2xl p-4" style={{ background: "var(--bg-card)" }}>
+          <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
             {ETAPAS.map((etapa) => {
               const lista = porEtapa(etapa.id);
               return (
-                <section key={etapa.id} className="w-64 flex-shrink-0">
+                <section
+                  key={etapa.id}
+                  onDragOver={(e) => { e.preventDefault(); setColunaAlvo(etapa.id); }}
+                  onDragLeave={() => setColunaAlvo((a) => (a === etapa.id ? null : a))}
+                  onDrop={(e) => soltarNaColuna(e, etapa.id)}
+                  className={`min-w-0 rounded-xl p-2 -m-2 transition-colors ${
+                    colunaAlvo === etapa.id ? "bg-accent-subtle ring-1 ring-accent" : ""
+                  }`}
+                >
                   <div className="flex items-center justify-between pb-2 mb-2 border-b border-border">
                     <h2 className="text-sm font-semibold text-primary flex items-center gap-2">
                       <span className="w-2.5 h-2.5 rounded-full" style={{ background: etapa.cor }} />
