@@ -417,7 +417,7 @@ model Conteudo {
   id        String   @id @default(cuid())
   titulo    String
   roteiro   String?  @db.Text
-  /// ideia | roteiro | gravado | editado | agendado | postado
+  /// ideia | roteiro | gravado | editado | alteracao | agendado | postado
   status    String   @default("ideia")
   /// youtube, tiktok, instagram…
   canais    String[] @default([])

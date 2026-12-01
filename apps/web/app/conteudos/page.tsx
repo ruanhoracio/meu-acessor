@@ -52,6 +52,7 @@ const ETAPAS = [
   { id: "roteiro", rotulo: "Roteiro", cor: "#8B5CF6" },
   { id: "gravado", rotulo: "Gravado", cor: "#F97316" },
   { id: "editado", rotulo: "Editado", cor: "#0EA5E9" },
+  { id: "alteracao", rotulo: "Alteração", cor: "#EF4444" },
   { id: "agendado", rotulo: "Agendado", cor: "#EAB308" },
   { id: "postado", rotulo: "Postado", cor: "#22C55E" },
 ] as const;
@@ -389,7 +390,7 @@ export default function ConteudosPage() {
         </div>
       ) : (
         <div className="card-solid rounded-2xl p-4" style={{ background: "var(--bg-card)" }}>
-          <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+          <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-7">
             {ETAPAS.map((etapa) => {
               const lista = porEtapa(etapa.id);
               return (

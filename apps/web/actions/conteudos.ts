@@ -11,7 +11,7 @@ import { revalidatePath } from "next/cache";
  * sincronização.
  */
 
-const ETAPAS = ["ideia", "roteiro", "gravado", "editado", "agendado", "postado"];
+const ETAPAS = ["ideia", "roteiro", "gravado", "editado", "alteracao", "agendado", "postado"];
 
 function limpar<T>(dado: T): T {
   return JSON.parse(JSON.stringify(dado));
